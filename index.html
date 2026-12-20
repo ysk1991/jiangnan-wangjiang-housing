@@ -240,9 +240,9 @@ function pass(r){
   if(k){const s=(r.xq+' '+r.hx+' '+r.cf+' '+r.zx+' '+r.qu+' '+r.tax).toLowerCase(); if(!s.includes(k)) return false;}
   return true;
 }
-const COLS=[['xq','小区'],['bank','板块'],['area','面积㎡'],['hx','户型'],['cf','朝向·楼层'],['zx','装修'],
- ['price','总价(万)'],['unit','单价(元/㎡)'],['pub','挂牌时间'],['v30','近30天带看'],['cum','累计带看'],
- ['fol','关注'],['qu','产权性质'],['tax','税费']];
+const COLS=[['xq','小区'],['area','面积㎡'],['__link','看房'],['cf','朝向·楼层'],['price','总价(万)'],
+ ['unit','单价(元/㎡)'],['zx','装修'],['pub','挂牌时间'],['tax','税费'],['hx','户型'],['bank','板块'],
+ ['v30','近30天带看'],['cum','累计带看'],['fol','关注'],['qu','产权性质']];
 function tagCls(q){
   if(q==='商品房') return 's'; if(q==='回迁房') return 'r';
   if(q==='已购公房'||q==='共有产权房'||q==='央产房') return 'p';
@@ -281,18 +281,19 @@ function render(){
 
   /* 明细表 */
   const cols=COLS;
-  let h='<thead><tr>'+cols.map(c=>`<th data-k="${c[0]}" class="${sortKey===c[0]?'act':''}">${c[1]}<span class="ar">${sortKey===c[0]?(sortDir>0?'▲':'▼'):'◆'}</span></th>`).join('')+'<th>看房</th></tr></thead>';
+  let h='<thead><tr>'+cols.map(c=>c[0]==='__link'?`<th>${c[1]}</th>`
+    :`<th data-k="${c[0]}" class="${sortKey===c[0]?'act':''}">${c[1]}<span class="ar">${sortKey===c[0]?(sortDir>0?'▲':'▼'):'◆'}</span></th>`).join('')+'</tr></thead>';
   h+='<tbody>'+rows.map(r=>'<tr>'+cols.map(c=>{
+    if(c[0]==='__link') return `<td><a class="vlink" href="https://hz.5i5j.com/ershoufang/${r.id}.html" target="_blank" rel="noopener">看房</a></td>`;
     const v=r[c[0]]; let cell;
     if(c[0]==='qu') cell=`<span class="tag ${tagCls(v)}">${esc(v)}</span>`;
     else if(c[0]==='price') cell=`<span class="num px">${esc(v)}</span>`;
     else if(c[0]==='area'||c[0]==='unit'||c[0]==='v30'||c[0]==='cum'||c[0]==='fol') cell=`<span class="num">${esc(num(v))}</span>`;
     else if(c[0]==='xq') cell=`<span class="xqname">${esc(v)}</span>`;
     else cell=esc(v);
-    return `<td>${cell}</td>`;}).join('')
-    +`<td><a class="vlink" href="https://hz.5i5j.com/ershoufang/${r.id}.html" target="_blank" rel="noopener">看房</a></td></tr>`).join('')+'</tbody>';
+    return `<td>${cell}</td>`;}).join('')+'</tr>').join('')+'</tbody>';
   $('tb').innerHTML=h;
-  $('tb').querySelectorAll('th').forEach(th=>th.onclick=()=>{
+  $('tb').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
     const k=th.dataset.k; if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=1;} render();
   });
 
