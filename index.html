@@ -313,15 +313,31 @@ function render(){
   $('sum').innerHTML=sh+'</tbody>';
   renderDeal();
 }
+const DEAL_COLS=[['name','小区'],['a','面积(㎡)'],['p','成交总价(万)'],['u','成交单价(元/㎡)'],['d','成交日期'],
+ ['bank','板块'],['h','户型'],['f','朝向'],['ref','该小区挂牌均价'],['g','挂牌−成交(元/㎡)']];
+let dealSortKey='d',dealSortDir=-1;
 function renderDeal(){
-  const list=DEAL.filter(d=>!$('xq').value||d.name===$('xq').value).slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')));
-  let h='<thead><tr><th>小区</th><th>板块</th><th>成交总价(万)</th><th>成交单价(元/㎡)</th><th>面积(㎡)</th><th>户型</th><th>朝向</th><th>成交日期</th><th>该小区挂牌均价</th><th>挂牌−成交(元/㎡)</th></tr></thead><tbody>';
+  const list=DEAL.filter(d=>!$('xq').value||d.name===$('xq').value)
+    .map(d=>({name:d.name,bank:d.bank,p:d.p,u:d.u,d:d.d,a:d.a,h:d.h,f:d.f,ref:d.ref,
+      g:(d.ref!=null&&d.u!=null)?Math.round(d.ref-d.u):null}));
+  const k=dealSortKey,dir=dealSortDir;
+  list.sort((a,b)=>{
+    const x=a[k],y=b[k];
+    if(x==null&&y==null) return 0;
+    if(x==null) return 1;
+    if(y==null) return -1;
+    if(typeof x==='number'&&typeof y==='number') return (x-y)*dir;
+    return String(x).localeCompare(String(y),'zh')*dir;});
+  let h='<thead><tr>'+DEAL_COLS.map(c=>`<th data-k="${c[0]}" class="${dealSortKey===c[0]?'act':''}">${c[1]}<span class="ar">${dealSortKey===c[0]?(dealSortDir>0?'▲':'▼'):'◆'}</span></th>`).join('')+'</tr></thead><tbody>';
   list.forEach(d=>{
-    const gap=(d.ref!=null&&d.u!=null)?Math.round(d.ref-d.u):null;
-    h+=`<tr><td><span class="xqname">${esc(d.name)}</span></td><td>${esc(d.bank)}</td><td class="num px">${d.p}</td><td class="num">${d.u}</td><td class="num">${d.a}</td><td>${esc(d.h||'—')}</td><td>${esc(d.f||'—')}</td><td>${esc(d.d||'—')}</td><td class="num">${d.ref!=null?d.ref:'—'}</td><td class="num">${gap!=null?((gap>0?'+':'')+gap):'—'}</td></tr>`;
+    h+=`<tr><td><span class="xqname">${esc(d.name)}</span></td><td class="num">${d.a}</td><td class="num px">${d.p}</td><td class="num">${d.u}</td><td>${esc(d.d||'—')}</td><td>${esc(d.bank)}</td><td>${esc(d.h||'—')}</td><td>${esc(d.f||'—')}</td><td class="num">${d.ref!=null?d.ref:'—'}</td><td class="num">${d.g!=null?((d.g>0?'+':'')+d.g):'—'}</td></tr>`;
   });
   $('deal').innerHTML=h+'</tbody>';
-  $('dealTitle').textContent='各小区成交记录（'+list.length+' 条 · 覆盖 '+new Set(list.map(d=>d.name)).size+' 个小区 · 按成交日期倒序）';
+  $('deal').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
+    const kk=th.dataset.k; if(dealSortKey===kk) dealSortDir*=-1; else {dealSortKey=kk;dealSortDir=1;} renderDeal();
+  });
+  const cn=(DEAL_COLS.find(c=>c[0]===dealSortKey)||['',''])[1];
+  $('dealTitle').textContent='各小区成交记录（'+list.length+' 条 · 覆盖 '+new Set(list.map(d=>d.name)).size+' 个小区 · 按'+cn+(dealSortDir>0?'升序':'降序')+'）';
 }
 ['amin','amax','pmin','pmax','bank','xq','qu','kw'].forEach(k=>{
   $(k).addEventListener('input',render); $(k).addEventListener('change',render);
