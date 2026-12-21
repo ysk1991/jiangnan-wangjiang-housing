@@ -32,7 +32,30 @@ select{padding-right:22px;appearance:none;
 select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 input[type=number]{width:82px}
 #kw{width:160px}
-#xq{min-width:190px}
+.ms{position:relative;min-width:190px}
+.ms-btn{height:34px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 9px;border:1px solid #d5dce6;border-radius:9px;background:#fff;color:var(--ink);
+  font:inherit;font-size:13px;cursor:pointer}
+.ms-btn:hover{border-color:#b9c4d3}
+.ms-btn.open{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.ms-btn .ms-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-arrow{flex:0 0 auto;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;
+  border-top:5px solid #94a3b8;margin-top:3px}
+.ms-panel{display:none;position:absolute;z-index:30;left:0;right:0;top:37px;background:#fff;
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.16);
+  max-height:min(58vh,420px);overflow:auto;padding:4px;min-width:270px}
+.ms.open .ms-panel{display:block}
+.ms-bar{display:flex;align-items:center;gap:14px;padding:8px 10px;border-bottom:1px solid var(--line);
+  position:sticky;top:-4px;background:#fff;z-index:1}
+.ms-bar a{color:var(--brand);font-size:12.5px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.ms-bar .muted{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-grp{padding:9px 10px 3px;font-size:12px;color:var(--ink3);font-weight:600}
+.ms-item{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.ms-item:hover{background:#f0f6ff}
+.ms-item.on{background:#eff5ff}
+.ms-item input{width:15px;height:15px;accent-color:var(--brand);flex:0 0 auto}
+.ms-item .ms-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-item .ms-n{margin-left:auto;color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
 button.print{background:#fff;border-color:#d5dce6;color:var(--ink2)}
 @media print{.print{display:none}}
 button{height:34px;padding:0 14px;font:inherit;font-size:13px;border-radius:9px;cursor:pointer;
@@ -138,7 +161,8 @@ summary:hover{background:#fbfcfe;color:var(--ink)}
   .f input[type=number]{flex:1 1 0;width:auto;min-width:0}
   .f select{flex:1 1 0;min-width:0}
   #kw{flex:1 1 0;width:auto;min-width:0}
-  #xq{flex:1 1 0;min-width:0}
+  .ms{flex:1 1 0;min-width:0}
+  .ms-panel{left:-2px;right:-2px;min-width:0}
   #kw{flex:1 1 100%;width:auto}
   .chk{flex:1 1 auto}
   button{flex:0 0 auto}
@@ -165,7 +189,15 @@ summary:hover{background:#fbfcfe;color:var(--ink)}
       <div class="f wide"><span>面积</span><input id="amin" type="number" placeholder="不限"><span>–</span><input id="amax" type="number" placeholder="不限"><span>㎡</span></div>
       <div class="f wide"><span>总价</span><input id="pmin" type="number" placeholder="不限"><span>–</span><input id="pmax" type="number" placeholder="不限"><span>万</span></div>
       <div class="f"><span>板块</span><select id="bank"><option value="">全部</option><option>近江</option><option>望江</option></select></div>
-      <div class="f"><span>小区</span><select id="xq"><option value="">全部</option></select></div>
+      <div class="f wide"><span>小区</span>
+        <div class="ms" id="xqms">
+          <button type="button" class="ms-btn" id="xqBtn"><span class="ms-txt" id="xqBtnTxt">全部小区</span><span class="ms-arrow"></span></button>
+          <div class="ms-panel" id="xqPanel">
+            <div class="ms-bar" id="xqBar"><a data-act="all">全选</a><a data-act="none">清空</a><span class="muted" id="xqTip"></span></div>
+            <div class="ms-list" id="xqList"></div>
+          </div>
+        </div>
+      </div>
       <div class="f"><span>产权</span><select id="qu"><option value="">全部</option></select></div>
       <div class="f wide"><span>关键词</span><input id="kw" type="text" placeholder="户型 / 楼层 / 装修"></div>
       <label class="chk"><input type="checkbox" id="onlycore">仅三个目标小区</label>
@@ -222,30 +254,73 @@ const num=v=>(v==null||v==='未取到'||v==='')?'—':(typeof v==='number'?v.toL
 const quSet=[...new Set(ROWS.map(r=>r.qu).filter(x=>x&&x!=='未取到'))].sort();
 $('qu').innerHTML='<option value="">全部</option>'+quSet.map(x=>`<option>${esc(x)}</option>`).join('');
 const allXq=[...new Set(SUM.map(s=>s.name))];
-let xqHtml='<option value="">全部</option>';
-['近江','望江'].forEach(b=>{
-  const list=allXq.filter(n=>(SUM.find(s=>s.name===n)||{}).bank===b);
-  if(!list.length) return;
-  xqHtml+='<optgroup label="'+esc(b)+'">'+list.map(n=>{
-    const c=ROWS.filter(r=>r.xq===n).length;
-    return `<option value="${esc(n)}">${esc(n)}（${c}）</option>`;
-  }).join('')+'</optgroup>';
-});
-$('xq').innerHTML=xqHtml;
+const xqBank={};SUM.forEach(s=>{xqBank[s.name]=s.bank;});
+let xqSel=new Set();
 
-let sortKey='area', sortDir=1;
-function pass(r){
+/* 除小区以外的全部筛选条件，用于计算各小区在当前条件下的可选套数 */
+function xqOther(r){
   const amin=+$('amin').value||0, amax=+$('amax').value||Infinity;
   const pmin=+$('pmin').value||0, pmax=+$('pmax').value||Infinity;
   if(r.area<amin||r.area>amax) return false;
   if(r.price<pmin||r.price>pmax) return false;
   if($('bank').value&&r.bank!==$('bank').value) return false;
-  if($('xq').value&&r.xq!==$('xq').value) return false;
   if($('qu').value&&r.qu!==$('qu').value) return false;
   if($('onlycore').checked&&!CORE.includes(r.xq)) return false;
   const k=$('kw').value.trim().toLowerCase();
   if(k){const s=(r.xq+' '+r.hx+' '+r.cf+' '+r.zx+' '+r.qu+' '+r.tax).toLowerCase(); if(!s.includes(k)) return false;}
   return true;
+}
+function xqCountMap(){
+  const cnt={};
+  for(const r of ROWS){ if(!xqOther(r)) continue; cnt[r.xq]=(cnt[r.xq]||0)+1; }
+  return cnt;
+}
+function renderXqPanel(){
+  const cnt=xqCountMap();
+  let html='';
+  ['近江','望江'].forEach(b=>{
+    const vis=allXq.filter(n=>xqBank[n]===b&&(cnt[n]>0||xqSel.has(n)));
+    if(!vis.length) return;
+    html+='<div class="ms-grp">'+esc(b)+'</div>'+vis.map(n=>
+      '<label class="ms-item'+(xqSel.has(n)?' on':'')+'"><input type="checkbox" data-xq="'+esc(n)+'"'+
+      (xqSel.has(n)?' checked':'')+'><span class="ms-t">'+esc(n)+'</span><span class="ms-n">'+(cnt[n]||0)+'</span></label>').join('');
+  });
+  const box=$('xqList'), st=box.scrollTop;
+  box.innerHTML=html||'<div class="ms-grp">当前筛选条件下没有可显示的小区</div>';
+  box.scrollTop=st;
+  box.querySelectorAll('input[data-xq]').forEach(cb=>cb.onchange=()=>{
+    const n=cb.dataset.xq;
+    if(cb.checked) xqSel.add(n); else xqSel.delete(n);
+    render();
+  });
+  const n=xqSel.size;
+  $('xqBtnTxt').textContent=n?(n===1?[...xqSel][0]:'已选 '+n+' 个小区'):'全部小区';
+  $('xqTip').textContent=n?('已选 '+n+' 个 · 可继续勾选'):('可选 '+Object.keys(cnt).length+' 个小区');
+}
+$('xqBtn').onclick=e=>{
+  e.stopPropagation();
+  const open=!$('xqms').classList.contains('open');
+  $('xqms').classList.toggle('open',open);
+  $('xqBtn').classList.toggle('open',open);
+  if(open) renderXqPanel();
+};
+$('xqPanel').onclick=e=>e.stopPropagation();
+document.addEventListener('click',()=>{
+  $('xqms').classList.remove('open');
+  $('xqBtn').classList.remove('open');
+});
+$('xqBar').querySelectorAll('a').forEach(a=>a.onclick=()=>{
+  if(a.dataset.act==='all'){
+    const cnt=xqCountMap();
+    allXq.forEach(n=>{ if(cnt[n]>0) xqSel.add(n); });
+  } else xqSel.clear();
+  render();
+});
+
+let sortKey='area', sortDir=1;
+function pass(r){
+  if(xqSel.size&&!xqSel.has(r.xq)) return false;
+  return xqOther(r);
 }
 const COLS=[['xq','小区'],['area','面积㎡'],['__link','看房'],['cf','朝向·楼层'],['price','总价(万)'],
  ['unit','单价(元/㎡)'],['zx','装修'],['pub','挂牌时间'],['tax','税费'],['hx','户型'],['bank','板块'],
@@ -255,8 +330,9 @@ function tagCls(q){
   if(q==='已购公房'||q==='共有产权房'||q==='央产房') return 'p';
   if(q==='政策性保障住房'||q==='经济适用房'||q==='其它') return 'o'; return 'n';
 }
-function shown0(list){return list.filter(s=>!$('xq').value||s.name===$('xq').value);}
+function shown0(list){return list.filter(s=>!xqSel.size||xqSel.has(s.name));}
 function render(){
+  renderXqPanel();
   const rows=ROWS.filter(pass);
   rows.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];
     if(typeof x==='number'&&typeof y==='number') return (x-y)*sortDir;
@@ -271,7 +347,7 @@ function render(){
   if($('pmin').value!=='') add('总价≥'+$('pmin').value+'万','x','pmin');
   if($('pmax').value!=='') add('总价≤'+$('pmax').value+'万','x','pmax');
   if($('bank').value) add($('bank').value+'板块','x','bank');
-  if($('xq').value) add($('xq').value,'x','xq');
+  if(xqSel.size) add('已选 '+xqSel.size+' 个小区','x','xqsel');
   if($('qu').value) add($('qu').value,'x','qu');
   if($('kw').value.trim()) add('“'+$('kw').value.trim()+'”','x','kw');
   if($('onlycore').checked) add('仅三个目标小区','x','onlycore');
@@ -279,7 +355,11 @@ function render(){
     ? pills.map(p=>`<span class="pill off" data-clear="${p.id}">${esc(p.k)} ✕</span>`).join('')
     : `<span class="muted">未设筛选 · 全部 ${ROWS.length} 套</span>`;
   $('pills').querySelectorAll('[data-clear]').forEach(el=>el.onclick=()=>{
-    const id=el.dataset.clear; if(id==='onlycore') $('onlycore').checked=false; else $(id).value=''; render();
+    const id=el.dataset.clear;
+    if(id==='onlycore') $('onlycore').checked=false;
+    else if(id==='xqsel') xqSel.clear();
+    else $(id).value='';
+    render();
   });
 
   const tot=rows.reduce((a,r)=>a+r.price,0), totA=rows.reduce((a,r)=>a+r.area,0);
@@ -318,7 +398,7 @@ const DEAL_COLS=[['name','小区'],['a','面积(㎡)'],['p','成交总价(万)']
  ['bank','板块'],['h','户型'],['f','朝向'],['ref','加权挂牌均价'],['g','加权挂牌−成交(元/㎡)']];
 let dealSortKey='d',dealSortDir=-1;
 function renderDeal(){
-  const list=DEAL.filter(d=>!$('xq').value||d.name===$('xq').value)
+  const list=DEAL.filter(d=>!xqSel.size||xqSel.has(d.name))
     .map(d=>({name:d.name,bank:d.bank,p:d.p,u:d.u,d:d.d,a:d.a,h:d.h,f:d.f,ref:d.ref,
       g:(d.ref!=null&&d.u!=null)?Math.round(d.ref-d.u):null}));
   const k=dealSortKey,dir=dealSortDir;
@@ -340,7 +420,7 @@ function renderDeal(){
   const cn=(DEAL_COLS.find(c=>c[0]===dealSortKey)||['',''])[1];
   $('dealTitle').textContent='各小区成交记录（'+list.length+' 条 · 覆盖 '+new Set(list.map(d=>d.name)).size+' 个小区 · 按'+cn+(dealSortDir>0?'升序':'降序')+'）';
 }
-['amin','amax','pmin','pmax','bank','xq','qu','kw'].forEach(k=>{
+['amin','amax','pmin','pmax','bank','qu','kw'].forEach(k=>{
   $(k).addEventListener('input',render); $(k).addEventListener('change',render);
 });
 $('onlycore').addEventListener('change',render);
@@ -351,7 +431,7 @@ $('pdfbtn').onclick=()=>{
   setTimeout(()=>{window.print(); ds.forEach((d,i)=>d.open=st[i]);},120);
 };
 window.addEventListener('beforeprint',()=>{document.querySelectorAll('details').forEach(d=>d.open=true);});
-$('reset').onclick=()=>{['amin','amax','pmin','pmax','bank','xq','qu','kw'].forEach(k=>$(k).value='');
+$('reset').onclick=()=>{['amin','amax','pmin','pmax','bank','qu','kw'].forEach(k=>$(k).value='');xqSel.clear();
   $('onlycore').checked=false;render();};
 render();
 </script></body></html>
